@@ -1,0 +1,34 @@
+# Build output
+build/
+*.app
+
+# Swift Package Manager
+.build/
+.swiftpm/
+Package.resolved
+
+# Xcode
+*.xcodeproj/*
+!*.xcodeproj/project.pbxproj
+!*.xcodeproj/xcshareddata/
+xcuserdata/
+DerivedData/
+*.xcuserstate
+*.xcscmblueprint
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+Icon
+._*
+
+# Code signing / secrets
+*.p12
+*.mobileprovision
+
+# Editor
+.idea/
+.vscode/
+*.swp
+*~
