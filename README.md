@@ -84,3 +84,7 @@ taskmaster/
 ## 향후 확장 (out of scope)
 
 글로벌 단축키, 우선순위/마감일, 드래그 정렬, iCloud 동기화, LaunchAtLogin, 코드 사이닝 + 공증 + DMG 배포 등.
+
+## 라이선스
+
+[MIT License](LICENSE) © 2026 dokyun.kim
