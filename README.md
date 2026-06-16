@@ -87,4 +87,4 @@ taskmaster/
 
 ## 라이선스
 
-[MIT License](LICENSE) © 2026 dokyun.kim
+[MIT License](LICENSE) © 2026 DoK6n
