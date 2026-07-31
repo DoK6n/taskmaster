@@ -14,6 +14,12 @@ struct MenuBarView: View {
         tasks.contains { now.timeIntervalSince($0.createdAt) <= 3600 }
     }
 
+    /// 리마인더 동기화 트리거용 시그니처. 완료 여부·제목·태그가 바뀌면 값이 달라진다.
+    private var reminderSignature: String {
+        tasks.map { "\($0.persistentModelID)|\($0.isDone)|\($0.title)|\($0.tags.joined(separator: ","))" }
+            .joined(separator: "\n")
+    }
+
     private var visibleTasks: [TodoTask] {
         if hideCompleted {
             return tasks.filter { !$0.isDone }
@@ -67,6 +73,9 @@ struct MenuBarView: View {
             FooterView()
         }
         .frame(width: 320)
+        .onChange(of: reminderSignature) {
+            ReminderScheduler.shared.sync(tasks: Array(tasks))
+        }
         .onReceive(ticker) { tick in
             // 1시간 이내 항목이 있을 때만 갱신(재렌더 유발). 없으면 무시해 불필요한 갱신을 막는다.
             if hasRecentTask { now = tick }

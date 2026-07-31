@@ -14,7 +14,47 @@ struct TaskRowView: View {
     @State private var newTag = ""
     @FocusState private var isTagFieldFocused: Bool
 
+    /// 스와이프로 드러나는 삭제 버튼의 폭
+    private let deleteWidth: CGFloat = 68
+    /// 드래그가 끝나 확정된 가로 오프셋(0=닫힘, -deleteWidth=열림)
+    @State private var offsetX: CGFloat = 0
+    /// 드래그 진행 중의 실시간 이동량
+    @GestureState private var dragTranslation: CGFloat = 0
+
+    /// 현재 콘텐츠 오프셋. 오른쪽으론 못 밀고(0) 왼쪽으론 삭제 버튼 폭까지만 허용
+    private var currentOffset: CGFloat {
+        min(0, max(-deleteWidth, offsetX + dragTranslation))
+    }
+
     var body: some View {
+        ZStack(alignment: .trailing) {
+            // 왼쪽 드래그로 콘텐츠가 비운 우측 공간을 붉은 삭제 버튼이 채운다.
+            // 오프셋이 있을 때만 렌더링해 쉬는 상태(폭 0)에서 빨간색이 새어 보이지 않게 한다.
+            if currentOffset < 0 {
+                Button(action: delete) {
+                    ZStack {
+                        Color.red
+                        Image(systemName: "trash.fill")
+                            .font(.system(size: 14))
+                            .foregroundStyle(.white)
+                    }
+                }
+                .buttonStyle(.plain)
+                .frame(width: -currentOffset)
+                .clipped()
+                .help("삭제")
+            }
+
+            rowContent
+                .offset(x: currentOffset)
+        }
+        .clipped()
+        .contentShape(Rectangle())
+        .onHover { isHovering = $0 }
+        .gesture(swipeGesture)
+    }
+
+    private var rowContent: some View {
         HStack(spacing: 10) {
             Button(action: { task.toggleDone() }) {
                 Image(systemName: task.isDone ? "checkmark.circle.fill" : "circle")
@@ -41,6 +81,7 @@ struct TaskRowView: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .contentShape(Rectangle())
                         .onTapGesture {
+                            if currentOffset != 0 { closeSwipe(); return }
                             guard !task.isDone else { return }
                             beginEdit()
                         }
@@ -83,19 +124,31 @@ struct TaskRowView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
 
-            if isHovering && !isEditing {
-                Button(action: { context.delete(task) }) {
-                    Image(systemName: "xmark.circle.fill")
-                        .foregroundStyle(.secondary)
-                }
-                .buttonStyle(.plain)
-                .help("삭제")
-            }
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 6)
         .contentShape(Rectangle())
-        .onHover { isHovering = $0 }
+    }
+
+    /// 왼쪽으로 드래그하면 삭제 버튼을 드러내고, 절반 이상 끌면 열린 상태로 고정한다
+    private var swipeGesture: some Gesture {
+        DragGesture(minimumDistance: 12)
+            .updating($dragTranslation) { value, state, _ in
+                state = value.translation.width
+            }
+            .onEnded { value in
+                withAnimation(.spring(response: 0.3, dampingFraction: 0.8)) {
+                    offsetX = (offsetX + value.translation.width) < -deleteWidth / 2 ? -deleteWidth : 0
+                }
+            }
+    }
+
+    private func closeSwipe() {
+        withAnimation(.spring(response: 0.3, dampingFraction: 0.8)) { offsetX = 0 }
+    }
+
+    private func delete() {
+        withAnimation { context.delete(task) }
     }
 
     private static let absoluteFormatter: DateFormatter = {

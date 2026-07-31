@@ -13,16 +13,25 @@ struct TaskMasterApp: App {
         }
         // 구버전 UserDefaults 데이터 1회성 이관
         LegacyMigrator.migrateIfNeeded(into: container.mainContext)
+
+        // "알림" 태그 리마인더: 권한 요청 후 저장된 태스크 기준으로 예약 알림 동기화
+        ReminderScheduler.shared.setUp()
+        let allTasks = (try? container.mainContext.fetch(FetchDescriptor<TodoTask>())) ?? []
+        ReminderScheduler.shared.sync(tasks: allTasks)
     }
 
     var body: some Scene {
         MenuBarExtra {
+            // MenuBarExtra(.window)의 팝오버 콘텐츠는 Scene 레벨 .modelContainer를
+            // 상속받지 못한다. 컨테이너를 콘텐츠·라벨 뷰에 직접 주입해야 @Query가
+            // 올바른 컨텍스트에 연결된다.
             MenuBarView()
+                .modelContainer(container)
         } label: {
             MenuBarLabel()
+                .modelContainer(container)
         }
         .menuBarExtraStyle(.window)
-        .modelContainer(container)
     }
 }
 
