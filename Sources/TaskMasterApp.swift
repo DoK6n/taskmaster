@@ -35,11 +35,20 @@ struct TaskMasterApp: App {
     }
 }
 
-/// 메뉴바 아이콘. 미완료 태스크 존재 여부를 @Query로 구독해 자동 갱신한다.
+/// 메뉴바 아이콘. 미완료 태스크 존재 여부와 작업 중 개수를 @Query로 구독해 자동 갱신한다.
 private struct MenuBarLabel: View {
     @Query(filter: #Predicate<TodoTask> { !$0.isDone }) private var pending: [TodoTask]
+    @Query(filter: #Predicate<TodoTask> { $0.startedAt != nil }) private var running: [TodoTask]
 
     var body: some View {
-        Image(systemName: pending.isEmpty ? "checklist" : "checklist.checked")
+        HStack(spacing: 2) {
+            Image(systemName: pending.isEmpty ? "checklist" : "checklist.checked")
+            // 작업 중인 태스크가 있으면 개수를 작은 숫자로 표시
+            if !running.isEmpty {
+                Text("\(running.count)")
+                    .font(.system(size: 9, weight: .bold))
+                    .monospacedDigit()
+            }
+        }
     }
 }

@@ -115,11 +115,16 @@ struct TaskRowView: View {
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
 
+                        timerControls
+
                         Text(Self.dateLabel(for: task.createdAt, relativeTo: referenceDate))
                             .font(.caption2)
                             .foregroundStyle(.tertiary)
                             .fixedSize()
                     }
+                    // 호버 시 나타나는 버튼(태그 ✕/＋, 타이머 ▶︎/↺)들이 줄 높이를
+                    // 바꾸며 행이 덜컹거리지 않도록 두 번째 줄 높이를 고정한다.
+                    .frame(height: 18)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
@@ -128,6 +133,74 @@ struct TaskRowView: View {
         .padding(.horizontal, 12)
         .padding(.vertical, 6)
         .contentShape(Rectangle())
+    }
+
+    /// 작업 타이머 컨트롤. 진행 중이면 정지 버튼 + 초 단위 실시간 경과 시간,
+    /// 아니면 누적 시간(있을 때)과 호버 시 시작 버튼을 노출해 평소 공간을 차지하지 않는다.
+    @ViewBuilder
+    private var timerControls: some View {
+        if task.isRunning {
+            if isHovering {
+                resetButton
+            }
+            Button(action: { task.stopWork() }) {
+                Image(systemName: "stop.circle.fill")
+                    .font(.system(size: 12))
+                    .foregroundStyle(Color.accentColor)
+            }
+            .buttonStyle(.plain)
+            .help("작업 종료")
+
+            // 진행 중인 행만 1초마다 재렌더해 실시간 경과 시간을 표시
+            TimelineView(.periodic(from: .now, by: 1)) { timeline in
+                Text(Self.durationLabel(task.elapsedSeconds(at: timeline.date)))
+                    .font(.caption2.monospacedDigit())
+                    .foregroundStyle(Color.accentColor)
+                    .fixedSize()
+            }
+        } else {
+            if isHovering, !task.isDone {
+                Button(action: { task.startWork() }) {
+                    Image(systemName: "play.circle")
+                        .font(.system(size: 12))
+                        .foregroundStyle(.secondary)
+                }
+                .buttonStyle(.plain)
+                .help("작업 시작")
+            }
+            if isHovering, task.accumulatedSeconds >= 1 {
+                resetButton
+            }
+            if task.accumulatedSeconds >= 1 {
+                Text(Self.durationLabel(task.accumulatedSeconds))
+                    .font(.caption2.monospacedDigit())
+                    .foregroundStyle(.tertiary)
+                    .fixedSize()
+                    .help("누적 작업 시간")
+            }
+        }
+    }
+
+    /// 타이머 초기화 버튼. 진행 중 세션과 누적 시간을 모두 0으로 되돌린다.
+    private var resetButton: some View {
+        Button(action: { task.resetWork() }) {
+            Image(systemName: "arrow.counterclockwise.circle")
+                .font(.system(size: 12))
+                .foregroundStyle(.secondary)
+        }
+        .buttonStyle(.plain)
+        .help("시간 초기화")
+    }
+
+    /// 작업 시간을 컴팩트하게 표시. 1시간 미만은 "M:SS", 이상은 "H:MM:SS"
+    static func durationLabel(_ seconds: Double) -> String {
+        let total = Int(seconds)
+        let h = total / 3600
+        let m = (total % 3600) / 60
+        let s = total % 60
+        return h > 0
+            ? String(format: "%d:%02d:%02d", h, m, s)
+            : String(format: "%d:%02d", m, s)
     }
 
     /// 왼쪽으로 드래그하면 삭제 버튼을 드러내고, 절반 이상 끌면 열린 상태로 고정한다
